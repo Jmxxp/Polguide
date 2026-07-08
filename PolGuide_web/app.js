@@ -94,6 +94,7 @@ const compareScreens = {
     title: "Tratamentos",
     base: "background/coatings",
     images: ["image1", "image2", "image3", "image4", "image5"],
+    imageLabels: ["Antirreflexo", "Riscos", "Limpeza", "Reflexos", "Contraste"],
     before: "without.jpg",
     after: "with.jpg",
     note: "Compare lentes com e sem tratamento arrastando diretamente na imagem.",
@@ -105,6 +106,13 @@ const compareScreens = {
     singleAfter: "drivewear_with.jpg",
     note: "Comparação Drivewear reconstruída a partir dos recursos originais.",
   },
+};
+
+const polarScenes = ["Praia", "Estrada", "Água"];
+const polarTintSwatches = {
+  brown: ["#c28a4f", "#6b3d19"],
+  grey: ["#d8dbdb", "#5f676b"],
+  without: ["transparent", "transparent"],
 };
 
 const colorGroups = {
@@ -445,7 +453,7 @@ function renderCompare(id) {
     panel.append(el("h2", "", { text: "Cenário" }));
     const choices = el("div", "option-grid");
     data.images.forEach((imageName, index) => {
-      const button = el("button", "option", { type: "button", text: `Cena ${index + 1}`, "data-value": imageName });
+      const button = el("button", "option", { type: "button", text: data.imageLabels?.[index] || `Cena ${index + 1}`, "data-value": imageName });
       button.onclick = () => {
         state.image = imageName;
         update();
@@ -569,7 +577,7 @@ function renderPolar() {
   }
 
   ["image1", "image2", "image3"].forEach((imageName, index) => {
-    const button = el("button", "option", { type: "button", text: `Cena ${index + 1}`, "data-value": imageName });
+    const button = el("button", "option", { type: "button", text: polarScenes[index], "data-value": imageName });
     button.onclick = () => {
       state.image = imageName;
       update();
@@ -577,7 +585,12 @@ function renderPolar() {
     scenes.append(button);
   });
   ["brown", "grey", "without"].forEach((tint) => {
-    const button = el("button", "option", { type: "button", text: labelize(tint), "data-value": tint });
+    const button = el("button", `option visual-option${tint === "without" ? " no-lens" : ""}`, { type: "button", "aria-label": labelize(tint), "data-value": tint });
+    const colors = polarTintSwatches[tint];
+    if (colors) {
+      button.style.setProperty("--swatch-a", colors[0]);
+      button.style.setProperty("--swatch-b", colors[1]);
+    }
     button.onclick = () => {
       state.tint = tint;
       update();
@@ -621,7 +634,7 @@ function renderTransitions() {
 
 function renderThickness() {
   clear();
-  const state = { index: "1_50", power: "p0" };
+  const state = { index: "1_50", power: "p4" };
   const scene = el("section", "scene");
   const stage = el("div", "thickness-stage");
   const face = el("img", "thickness-face", { src: img("background/thickness/face.jpg"), alt: "" });
@@ -631,26 +644,29 @@ function renderThickness() {
   chrome(scene, "thickness", "Espessura");
   const panel = el("aside", "panel control-dock");
   const indexSelect = el("div", "option-grid");
-  const power = el("input", "", { type: "range", min: "-10", max: "10", value: "0" });
+  const power = el("input", "", { type: "range", min: "-10", max: "10", value: "4" });
+  const current = el("div", "thickness-readout");
 
   function update() {
     const value = Number(power.value);
     state.power = value < 0 ? `m${Math.abs(value)}` : `p${value}`;
     lens.src = img(`background/thickness/sizes/b${state.index}${state.power}.png`);
     indexSelect.querySelectorAll("button").forEach((button) => button.classList.toggle("active", button.dataset.value === state.index));
+    current.textContent = `${state.index.replace("_", ".")} / ${value > 0 ? "+" : ""}${value}.00`;
   }
 
   ["1_50", "1_60", "1_67", "1_74"].forEach((value) => {
     const button = el("button", "option", { type: "button", text: value.replace("_", "."), "data-value": value });
     button.onclick = () => {
       state.index = value;
+      if (Number(power.value) === 0) power.value = "4";
       update();
     };
     indexSelect.append(button);
   });
   power.oninput = update;
   const sliderWrap = el("div", "slider-wrap");
-  sliderWrap.append(el("label", "", { text: "Grau -10 a +10" }), power);
+  sliderWrap.append(current, power);
   panel.append(el("h2", "", { text: "Índice" }), indexSelect, el("h2", "", { text: "Grau" }), sliderWrap);
   scene.append(panel);
   app.append(scene);
