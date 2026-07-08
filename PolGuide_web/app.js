@@ -94,7 +94,7 @@ const compareScreens = {
     title: "Tratamentos",
     base: "background/coatings",
     images: ["image1", "image2", "image3", "image4", "image5"],
-    imageLabels: ["Antirreflexo", "Riscos", "Limpeza", "Reflexos", "Contraste"],
+    imageLabels: ["Reflexo", "Poeira", "Hidrofóbica", "Marcas", "Riscos"],
     before: "without.jpg",
     after: "with.jpg",
     note: "Compare lentes com e sem tratamento arrastando diretamente na imagem.",
@@ -108,7 +108,7 @@ const compareScreens = {
   },
 };
 
-const polarScenes = ["Praia", "Estrada", "Água"];
+const polarScenes = ["Água", "Sol", "Praia"];
 const polarTintSwatches = {
   brown: ["#c28a4f", "#6b3d19"],
   grey: ["#d8dbdb", "#5f676b"],
@@ -586,6 +586,9 @@ function renderPolar() {
   });
   ["brown", "grey", "without"].forEach((tint) => {
     const button = el("button", `option visual-option${tint === "without" ? " no-lens" : ""}`, { type: "button", "aria-label": labelize(tint), "data-value": tint });
+    if (tint === "without") {
+      button.innerHTML = `<svg class="fa-ban-icon" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M367.2 412.5 99.5 144.8C77.1 176.1 64 214.5 64 256c0 106 86 192 192 192 41.5 0 79.9-13.1 111.2-35.5zm45.3-45.3C434.9 335.9 448 297.5 448 256c0-106-86-192-192-192-41.5 0-79.9 13.1-111.2 35.5zM0 256a256 256 0 1 1 512 0A256 256 0 1 1 0 256z"/></svg>`;
+    }
     const colors = polarTintSwatches[tint];
     if (colors) {
       button.style.setProperty("--swatch-a", colors[0]);

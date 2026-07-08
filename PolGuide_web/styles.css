@@ -172,10 +172,10 @@ button {
   position: absolute;
   z-index: 3;
   left: 50%;
-  top: clamp(14px, 2.5vh, 28px);
+  top: clamp(4px, 1.2vh, 14px);
   width: min(620px, 58vw);
-  height: clamp(94px, 18vh, 172px);
-  max-height: 19vh;
+  height: clamp(78px, 15vh, 138px);
+  max-height: 16vh;
   display: grid;
   place-items: center;
   padding: 0;
@@ -215,8 +215,8 @@ button {
 }
 
 .home.has-store-logo .home-menu {
-  top: clamp(500px, 66vh, 690px);
-  max-height: calc(100vh - 250px);
+  top: clamp(440px, 61vh, 630px);
+  max-height: calc(100vh - 210px);
 }
 
 .home.has-store-logo .hex-btn {
@@ -515,28 +515,11 @@ button {
     rgba(255, 255, 255, 0.025);
 }
 
-.visual-option.no-lens::before,
-.visual-option.no-lens::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-}
-
-.visual-option.no-lens::before {
-  width: 22px;
-  height: 22px;
-  border: 2px solid rgba(255, 255, 255, 0.78);
-  border-radius: 50%;
-}
-
-.visual-option.no-lens::after {
+.fa-ban-icon {
   width: 26px;
-  height: 2px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.78);
-  transform: translate(-50%, -50%) rotate(-42deg);
+  height: 26px;
+  fill: rgba(255, 255, 255, 0.84);
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.32));
 }
 
 .preview {
