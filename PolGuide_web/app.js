@@ -256,6 +256,7 @@ function renderHome() {
   clear();
   const settings = getHomeSettings();
   const scene = el("section", "scene home");
+  if (settings.logo) scene.classList.add("has-store-logo");
   applyHomeSettings(scene, settings);
 
   const settingsButton = el("button", "settings-btn", { type: "button", "aria-label": "Configurações", text: "Config" });
@@ -397,7 +398,7 @@ function renderProduct(id) {
     imageChoices.append(button);
   });
 
-  panel.append(products, imageChoices);
+  panel.append(products, el("h2", "", { text: "Cenário" }), imageChoices);
   scene.append(panel);
   app.append(scene);
   update();
@@ -441,6 +442,7 @@ function renderCompare(id) {
   compare.onpointercancel = () => compare.classList.remove("dragging");
 
   if (data.images) {
+    panel.append(el("h2", "", { text: "Cenário" }));
     const choices = el("div", "option-grid");
     data.images.forEach((imageName, index) => {
       const button = el("button", "option", { type: "button", text: `Cena ${index + 1}`, "data-value": imageName });
@@ -477,7 +479,7 @@ function renderColor() {
   const bg = el("img", "bg", { alt: "" });
   scene.append(bg);
   chrome(scene, "color", "Lentes coloridas");
-  const panel = el("aside", "panel control-dock swatch-dock");
+  const panel = el("aside", "panel control-dock swatch-dock color-dock");
   const groups = el("div", "option-grid");
   const swatches = el("div", "swatches");
 
@@ -510,7 +512,7 @@ function renderColor() {
     groups.append(button);
   });
 
-  panel.append(groups, swatches);
+  panel.append(el("h2", "", { text: "Tons" }), groups, el("h2", "", { text: "Cor" }), swatches);
   scene.append(panel);
   app.append(scene);
   update();
@@ -523,7 +525,7 @@ function renderMirror() {
   const bg = el("img", "bg", { alt: "" });
   scene.append(bg);
   chrome(scene, "mirror", "Lentes espelhadas");
-  const panel = el("aside", "panel control-dock swatch-dock");
+  const panel = el("aside", "panel control-dock swatch-dock mirror-dock");
   const swatches = el("div", "swatches");
 
   function update() {
@@ -543,7 +545,7 @@ function renderMirror() {
     swatches.append(button);
   });
 
-  panel.append(swatches);
+  panel.append(el("h2", "", { text: "Cor" }), swatches);
   scene.append(panel);
   app.append(scene);
   update();
@@ -583,7 +585,7 @@ function renderPolar() {
     tints.append(button);
   });
 
-  panel.append(scenes, tints);
+  panel.append(el("h2", "", { text: "Cenário" }), scenes, el("h2", "", { text: "Tom" }), tints);
   scene.append(panel);
   app.append(scene);
   update();
@@ -591,17 +593,30 @@ function renderPolar() {
 
 function renderTransitions() {
   clear();
+  const state = { tint: "brown" };
   const scene = el("section", "scene");
-  scene.append(el("img", "bg", { src: img("background/transitions/panorama.jpg"), alt: "" }));
+  const bg = el("img", "bg", { src: img("background/transitions/panorama.jpg"), alt: "" });
+  const lens = el("img", "transition-lens", { alt: "" });
+  scene.append(bg, lens);
   chrome(scene, "transitions", "Fotocromáticas");
   const panel = el("aside", "panel control-dock");
-  panel.append(
-    el("div", "option-grid", {
-      html: `<button class="option active" type="button">Marrom</button><button class="option" type="button">Cinza</button>`,
-    }),
-  );
+  const tints = el("div", "option-grid");
+  function update() {
+    lens.src = img(`background/transitions/${state.tint}.png`);
+    tints.querySelectorAll("button").forEach((button) => button.classList.toggle("active", button.dataset.value === state.tint));
+  }
+  ["brown", "grey"].forEach((tint) => {
+    const button = el("button", "option", { type: "button", text: labelize(tint), "data-value": tint });
+    button.onclick = () => {
+      state.tint = tint;
+      update();
+    };
+    tints.append(button);
+  });
+  panel.append(el("h2", "", { text: "Tom" }), tints);
   scene.append(panel);
   app.append(scene);
+  update();
 }
 
 function renderThickness() {
@@ -636,7 +651,7 @@ function renderThickness() {
   power.oninput = update;
   const sliderWrap = el("div", "slider-wrap");
   sliderWrap.append(el("label", "", { text: "Grau -10 a +10" }), power);
-  panel.append(indexSelect, sliderWrap);
+  panel.append(el("h2", "", { text: "Índice" }), indexSelect, el("h2", "", { text: "Grau" }), sliderWrap);
   scene.append(panel);
   app.append(scene);
   update();
