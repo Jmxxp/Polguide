@@ -1,6 +1,6 @@
 const app = document.querySelector("#app");
 const img = (path) => `images/${path}`;
-const homeDefaults = { colorA: "#071013", colorB: "#101a1f", logo: "" };
+const homeDefaults = { colorA: "#071013", colorB: "#101a1f", zoom: 1, lensNames: {} };
 
 const homeItems = [
   ["progressive", "Progressivas", 380, 300, "#dcba42"],
@@ -42,6 +42,13 @@ const navShortLabels = {
   driverware: "Direção",
   color: "Cores",
   mirror: "Espelhadas",
+};
+
+const lensNameDefaults = {
+  standard: "Padrão",
+  matrix: "Matrix",
+  sequel: "Sequel",
+  varia: "Varia",
 };
 
 const navItems = [
@@ -228,12 +235,19 @@ const valueLabels = {
 };
 
 function clear() {
+  applyGlobalSettings(getHomeSettings());
   app.replaceChildren();
 }
 
 function getHomeSettings() {
   try {
-    return { ...homeDefaults, ...JSON.parse(localStorage.getItem("polguideHome") || "{}") };
+    const stored = JSON.parse(localStorage.getItem("polguideHome") || "{}");
+    return {
+      ...homeDefaults,
+      ...stored,
+      lensNames: { ...homeDefaults.lensNames, ...(stored.lensNames || {}) },
+      zoom: Number(stored.zoom || homeDefaults.zoom),
+    };
   } catch {
     return { ...homeDefaults };
   }
@@ -246,6 +260,15 @@ function saveHomeSettings(settings) {
 function applyHomeSettings(scene, settings) {
   scene.style.setProperty("--home-color-a", settings.colorA);
   scene.style.setProperty("--home-color-b", settings.colorB);
+}
+
+function applyGlobalSettings(settings) {
+  const zoom = Math.min(1.35, Math.max(0.75, Number(settings.zoom || 1)));
+  document.documentElement.style.setProperty("--app-zoom", zoom.toFixed(2));
+}
+
+function lensName(value, settings = getHomeSettings()) {
+  return settings.lensNames?.[value] || lensNameDefaults[value] || valueLabels[value] || labelizeFallback(value);
 }
 
 function el(tag, className, attrs = {}) {
@@ -264,8 +287,8 @@ function renderHome() {
   clear();
   const settings = getHomeSettings();
   const scene = el("section", "scene home");
-  if (settings.logo) scene.classList.add("has-store-logo");
   applyHomeSettings(scene, settings);
+  applyGlobalSettings(settings);
 
   const settingsButton = el("button", "settings-btn", { type: "button", "aria-label": "Configurações", text: "Config" });
   const settingsPanel = el("aside", "settings-panel");
@@ -273,31 +296,40 @@ function renderHome() {
 
   const colorA = el("input", "", { type: "color", value: settings.colorA, "aria-label": "Primeira cor do fundo" });
   const colorB = el("input", "", { type: "color", value: settings.colorB, "aria-label": "Segunda cor do fundo" });
-  const logoInput = el("input", "logo-input", { type: "file", accept: "image/*", "aria-label": "Escolher logo da loja" });
-  const uploadButton = el("label", "upload-btn", { text: "Escolher logo" });
-  const uploadName = el("span", "upload-name", { text: settings.logo ? "Logo carregada" : "Nenhuma logo" });
+  const zoom = el("input", "", { type: "range", min: "75", max: "135", value: String(Math.round((settings.zoom || 1) * 100)), "aria-label": "Zoom do app" });
+  const zoomValue = el("span", "setting-value", { text: `${zoom.value}%` });
+  const nameGrid = el("div", "name-grid");
+  const resetNames = el("button", "option", { type: "button", text: "Nomes padrão" });
   const reset = el("button", "option", { type: "button", text: "Padrão" });
 
   function updateHomeSetting(key, value) {
     settings[key] = value;
     saveHomeSettings(settings);
     applyHomeSettings(scene, settings);
+    applyGlobalSettings(settings);
   }
 
   colorA.oninput = () => updateHomeSetting("colorA", colorA.value);
   colorB.oninput = () => updateHomeSetting("colorB", colorB.value);
-  logoInput.onchange = () => {
-    const file = logoInput.files && logoInput.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      settings.logo = reader.result;
+  zoom.oninput = () => {
+    zoomValue.textContent = `${zoom.value}%`;
+    updateHomeSetting("zoom", Number(zoom.value) / 100);
+  };
+  Object.keys(lensNameDefaults).forEach((id) => {
+    const input = el("input", "name-input", { type: "text", value: lensName(id, settings), "aria-label": `Nome de ${lensNameDefaults[id]}` });
+    input.onchange = () => {
+      settings.lensNames[id] = input.value.trim() || lensNameDefaults[id];
       saveHomeSettings(settings);
       renderHome();
+      document.querySelector(".settings-panel").hidden = false;
     };
-    reader.readAsDataURL(file);
+    nameGrid.append(el("label", "", { text: lensNameDefaults[id] }), input);
+  });
+  resetNames.onclick = () => {
+    settings.lensNames = {};
+    saveHomeSettings(settings);
+    renderHome();
   };
-  uploadButton.append(logoInput);
   reset.onclick = () => {
     localStorage.removeItem("polguideHome");
     renderHome();
@@ -311,14 +343,16 @@ function renderHome() {
     colorA,
     el("label", "", { text: "Cor 2" }),
     colorB,
-    el("label", "", { text: "Logo" }),
-    uploadButton,
-    uploadName,
+    el("label", "", { text: "Zoom" }),
+    zoomValue,
+    zoom,
+    el("h3", "", { text: "Nomes das lentes" }),
+    nameGrid,
+    resetNames,
     reset,
   );
 
-  const logoSlot = el("div", "store-logo-slot");
-  if (settings.logo) logoSlot.append(el("img", "", { src: settings.logo, alt: "Logo da loja" }));
+  const shell = el("div", "home-shell");
 
   const menu = el("div", "home-menu");
 
@@ -334,7 +368,8 @@ function renderHome() {
     menu.append(button);
   });
 
-  scene.append(settingsButton, settingsPanel, logoSlot, menu);
+  shell.append(menu);
+  scene.append(settingsButton, settingsPanel, shell);
   app.append(scene);
 }
 
@@ -347,10 +382,11 @@ function chrome(scene, id, title) {
 
   const nav = el("nav", "footer-nav");
   navItems.forEach(([navId, file]) => {
-    const button = el("button", `nav-btn${navId === id ? " active" : ""}`, { type: "button", "aria-label": navLabels[navId] });
+    const label = navShortLabels[navId];
+    const button = el("button", `nav-btn${navId === id ? " active" : ""}`, { type: "button", "aria-label": label });
     button.onclick = () => renderScene(navId);
     button.append(el("img", "", { src: img(`footer/${file}`), alt: "" }));
-    button.append(el("span", "", { text: navShortLabels[navId] }));
+    button.append(el("span", "", { text: label }));
     nav.append(button);
   });
   scene.append(nav);
@@ -390,7 +426,7 @@ function renderProduct(id) {
   }
 
   data.products.forEach((product) => {
-    const button = el("button", "option", { type: "button", text: labelize(product), "data-value": product });
+    const button = el("button", "option", { type: "button", text: lensName(product), "data-value": product });
     button.onclick = () => {
       state.product = product;
       update();
@@ -677,9 +713,19 @@ function renderThickness() {
 }
 
 function labelize(value) {
-  return valueLabels[value] || value.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+  return valueLabels[value] || labelizeFallback(value);
+}
+
+function labelizeFallback(value) {
+  return value.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 const initialScreen = new URLSearchParams(window.location.search).get("screen");
 if (initialScreen) renderScene(initialScreen);
 else renderHome();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
